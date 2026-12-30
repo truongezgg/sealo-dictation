@@ -1,0 +1,19 @@
+[package]
+name = "alo"
+version = "0.1.0"
+edition = "2024"
+license-file = "../LICENSE"
+repository = "https://github.com/truongezgg/alo-dictation"
+publish = false
+description = "Alo: hold a key, speak, and the words land at the cursor."
+
+[workspace]
+
+[dependencies]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
