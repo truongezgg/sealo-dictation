@@ -4,3 +4,5 @@
 *.gif binary
 *.bin binary
 *.o binary
+*.sh text eol=lf
+*.swift text eol=lf

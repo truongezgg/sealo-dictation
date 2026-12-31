@@ -2,7 +2,7 @@
 #[cfg_attr(windows, path = "windows/surface.rs")]
 #[cfg_attr(target_os = "macos", path = "mac/surface.rs")]
 mod surface;
-pub use surface::{Canvas, Font};
+pub use surface::*;
 
 pub fn mix(a: u32, b: u32, t: f32) -> u32 {
     let t = t.clamp(0.0, 1.0);

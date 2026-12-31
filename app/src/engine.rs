@@ -1,12 +1,10 @@
 //! The recognizer behind the app: tinyasr-server on this PC (other programs may use it too), and the download of its model.
-use crate::ffi::*;
+use crate::system::{self, fetch, sha256};
 use crate::words::t;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpStream};
-use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
-use std::process::{Child, Command};
-use std::ptr::{null, null_mut};
+use std::process::Child;
 use std::sync::Mutex;
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
@@ -42,9 +40,9 @@ pub const VIETNAMESE: Model = Model {
     ],
 };
 
-/// A file next to the exe: everything the app keeps lives there.
+/// A file in Sealo's folder: everything the app keeps lives there.
 pub fn beside(name: &str) -> PathBuf {
-    std::env::current_exe().unwrap_or_default().with_file_name(name)
+    system::home().join(name)
 }
 
 impl Model {
@@ -96,14 +94,12 @@ fn server() -> Result<TcpStream, String> {
     if let Some(stream) = connect() {
         return Ok(stream);
     }
-    const NO_WINDOW: u32 = 0x0800_0000;
-    let child = Command::new(beside("tinyasr-server.exe"))
+    let child = system::server()
         .arg(PORT.to_string())
         .args([VIETNAMESE.path(0), VIETNAMESE.path(1)])
         .args([VIETNAMESE.lang, "10", "1.5"])
-        .creation_flags(NO_WINDOW)
         .spawn()
-        .map_err(|_| t("Thiếu tinyasr-server.exe", "tinyasr-server.exe is missing"))?;
+        .map_err(|_| t("Thiếu tinyasr-server", "tinyasr-server is missing"))?;
     *STARTED.lock().unwrap() = Some(child);
     for _ in 0..20 {
         std::thread::sleep(Duration::from_millis(150));
@@ -186,56 +182,6 @@ pub fn transcribe(pcm: &[i16]) -> Result<String, String> {
         }
     }
     Ok(text)
-}
-
-/// A closed-by-itself WinHTTP handle.
-struct Web(H);
-impl Drop for Web {
-    fn drop(&mut self) {
-        if !self.0.is_null() {
-            unsafe { WinHttpCloseHandle(self.0) };
-        }
-    }
-}
-
-fn fetch(path: &str, size: usize, progress: impl Fn(usize)) -> Result<Vec<u8>, String> {
-    const HTTPS: u32 = 0x0080_0000;
-    const STATUS: u32 = 19 | 0x2000_0000;
-    let offline = || t("Không tải được, kiểm tra mạng rồi thử lại", "Download failed, check the network and try again").to_string();
-    unsafe {
-        let session = Web(WinHttpOpen(wide("Sealo/0.1").as_ptr(), 4, null(), null(), 0));
-        let site = Web(WinHttpConnect(session.0, wide("huggingface.co").as_ptr(), 443, 0));
-        let request = Web(WinHttpOpenRequest(site.0, wide("GET").as_ptr(), wide(path).as_ptr(), null(), null(), null_mut(), HTTPS));
-        if request.0.is_null() || WinHttpSendRequest(request.0, null(), 0, null_mut(), 0, 0, 0) == 0 || WinHttpReceiveResponse(request.0, null_mut()) == 0 {
-            return Err(offline());
-        }
-        let (mut status, mut four) = (0u32, 4u32);
-        WinHttpQueryHeaders(request.0, STATUS, null(), &mut status, &mut four, null_mut());
-        if status != 200 {
-            return Err(format!("{} {status}", t("Trang tải báo lỗi", "The download site says")));
-        }
-        let mut data = vec![0u8; size];
-        let mut got = 0;
-        while got < size {
-            let mut n = 0;
-            let want = (size - got).min(1 << 16) as u32;
-            if WinHttpReadData(request.0, data[got..].as_mut_ptr(), want, &mut n) == 0 || n == 0 {
-                return Err(offline());
-            }
-            got += n as usize;
-            progress(got);
-        }
-        Ok(data)
-    }
-}
-
-fn sha256(data: &[u8]) -> String {
-    let (mut algorithm, mut out) = (null_mut(), [0u8; 32]);
-    unsafe {
-        BCryptOpenAlgorithmProvider(&mut algorithm, wide("SHA256").as_ptr(), null(), 0);
-        BCryptHash(algorithm, null_mut(), 0, data.as_ptr(), data.len() as u32, out.as_mut_ptr(), 32);
-    }
-    out.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// Unpacks a .gz whose name field may be there; its hash was checked already, so the CRC is not.

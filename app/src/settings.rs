@@ -4,6 +4,7 @@ use crate::canvas::*;
 use crate::config::Config;
 use crate::engine::VIETNAMESE;
 use crate::look::{self, Mode, PALETTES, Palette};
+use crate::system;
 use crate::words::{english, t};
 
 pub const W: f32 = 640.0;
@@ -12,7 +13,7 @@ pub const LIST_ROWS: usize = 7;
 
 pub const DICTIONARY: usize = 2;
 pub const MODELS: usize = 3;
-/// Name, what it is about, and its sign in Windows' own symbol font.
+/// Name, what it is about, and its sign in the symbol font of Windows (a Mac translates them).
 const PAGES: [([&str; 2], [&str; 2], &str); 5] = [
     (["Nói", "Talk"], ["Phím, micro và cách bắt đầu một câu.", "The key, the microphone and how a sentence starts."], "\u{e720}"),
     (["Giao diện", "Theme"], ["Thanh hiện lên lúc bạn nói.", "The bar that shows while you talk."], "\u{e790}"),
@@ -63,8 +64,8 @@ pub struct Fonts {
 
 impl Fonts {
     pub fn new(s: f32) -> Fonts {
-        let text = |size: f32, weight| Font::new("Segoe UI", size * s, weight, false);
-        Fonts { small: text(12.0, 400), normal: text(14.0, 400), title: text(22.0, 700), signs: Font::new("Segoe MDL2 Assets", 15.0 * s, 400, false), tiny: text(8.5, 400) }
+        let text = |size: f32, weight| Font::new(system::TEXT_FONT, size * s, weight, false);
+        Fonts { small: text(12.0, 400), normal: text(14.0, 400), title: text(22.0, 700), signs: Font::new(system::SIGN_FONT, 15.0 * s, 400, false), tiny: text(8.5, 400) }
     }
 }
 
@@ -164,7 +165,7 @@ pub fn paint(c: &mut Canvas, v: &View) -> Vec<([f32; 4], Act)> {
             let y = row(&mut k, 1, t("Cách nói", "How to talk"), "");
             k.pair([t("Giữ để nói", "Hold to talk"), t("Bấm bật/tắt", "Press on / off")], Some(v.config.toggle), x, y, [Act::Toggle(false), Act::Toggle(true)]);
             let y = row(&mut k, 2, t("Micro", "Microphone"), "");
-            k.button(if v.config.mic.is_empty() { t("Mặc định của Windows", "Windows default") } else { &v.config.mic }, x, y, WIDE, false, Act::Mic);
+            k.button(if v.config.mic.is_empty() { t("Mặc định của máy", "System default") } else { &v.config.mic }, x, y, WIDE, false, Act::Mic);
             let y = row(&mut k, 3, t("Hiện bản nháp", "Show draft"), "");
             k.switch(v.config.live, y, Act::Live);
             let steps = [
@@ -293,7 +294,7 @@ pub fn paint(c: &mut Canvas, v: &View) -> Vec<([f32; 4], Act)> {
         _ => {
             let y = row(&mut k, 0, t("Ngôn ngữ", "Language"), "");
             k.pair(["Tiếng Việt", "English"], Some(english()), x, y, [Act::English(false), Act::English(true)]);
-            let y = row(&mut k, 1, t("Mở cùng Windows", "Start with Windows"), t("Bật máy là nói được ngay.", "Ready as soon as the PC is on."));
+            let y = row(&mut k, 1, t(system::AT_LOGIN[0], system::AT_LOGIN[1]), t("Bật máy là nói được ngay.", "Ready as soon as the PC is on."));
             k.switch(v.autostart, y, Act::Autostart);
             row(&mut k, 2, t("Tạm tắt hoặc thoát", "Pause or quit"), t("Bấm chuột phải vào biểu tượng Sealo cạnh đồng hồ.", "Right-click the Sealo icon next to the clock."));
             row(&mut k, 3, t("Phiên bản", "Version"), &format!("Sealo {} · {}", env!("CARGO_PKG_VERSION"), t("không lưu giọng nói, không lưu câu đã nói", "keeps neither your voice nor your words")));

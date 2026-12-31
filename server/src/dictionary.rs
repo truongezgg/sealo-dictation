@@ -11,6 +11,9 @@ pub struct Dictionary {
 }
 
 fn path() -> Option<PathBuf> {
+    if let Some(path) = std::env::var_os("SEALO_DICTIONARY") {
+        return Some(path.into()); // a Mac app may not write next to its programs
+    }
     Some(std::env::current_exe().ok()?.with_file_name("dictionary.txt"))
 }
 

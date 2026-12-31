@@ -1,6 +1,5 @@
 //! The themes' icons: 48 x 48 pictures in icons.bin (straight RGBA), one after the other.
 use crate::canvas::Canvas;
-use crate::ffi::*;
 
 const SIZE: usize = 48;
 static PICTURES: &[u8] = include_bytes!("../icons.bin");
@@ -35,8 +34,8 @@ pub fn draw(c: &mut Canvas, i: usize, x: f32, y: f32, size: f32) {
     });
 }
 
-/// Picture `i` as a Windows icon.
-pub fn icon(i: usize, size: i32) -> H {
+/// Picture `i` by itself, with straight (not premultiplied) colours as icons want them.
+pub fn picture(i: usize, size: i32) -> Canvas {
     let mut c = Canvas::new(size, size);
     let step = SIZE as f32 / size as f32;
     for y in 0..size {
@@ -46,11 +45,5 @@ pub fn icon(i: usize, size: i32) -> H {
             c.pixels()[(y * size + x) as usize] = ((alpha * 255.0 + 0.5) as u32) << 24 | color;
         }
     }
-    unsafe {
-        let blank = vec![0u8; (size * size) as usize];
-        let mask = CreateBitmap(size, size, 1, 1, blank.as_ptr());
-        let icon = CreateIconIndirect(&ICONINFO { icon: 1, x: 0, y: 0, mask, color: c.bitmap });
-        DeleteObject(mask);
-        icon
-    }
+    c
 }

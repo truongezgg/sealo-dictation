@@ -9,6 +9,17 @@ description = "Sealo: hold a key, speak, and the words land at the cursor."
 
 [workspace]
 
+# The part a Mac shares, for the Swift app in ../mac. Empty on Windows.
+[lib]
+name = "sealo_core"
+path = "src/mac/lib.rs"
+crate-type = ["staticlib"]
+test = false
+
+[[bin]]
+name = "sealo"
+path = "src/main.rs"
+
 [dependencies]
 
 [profile.release]

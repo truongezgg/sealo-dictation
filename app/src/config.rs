@@ -1,12 +1,7 @@
-//! What the user chose: sealo.ini and dictionary.txt next to the exe, and the "start with Windows" key.
+//! What the user chose: sealo.ini and dictionary.txt in Sealo's folder.
 use crate::engine::beside;
-use crate::ffi::*;
 use crate::pattern::{Line, Pattern, split_line};
-use crate::words::t;
-use std::ptr::null_mut;
-
-/// The language number of a Vietnamese Windows; the app starts in English on any other.
-const VIETNAMESE_WINDOWS: u16 = 0x2a;
+use crate::system::{self, is_modifier};
 
 pub const ALT: u32 = 1;
 pub const CTRL: u32 = 2;
@@ -34,7 +29,7 @@ pub struct Config {
 
 impl Config {
     pub fn load() -> Config {
-        let mut c = Config { vk: 0x78, mods: 0, toggle: false, top: false, place: None, live: false, mic: String::new(), theme: 2, english: unsafe { GetUserDefaultUILanguage() } & 0x3ff != VIETNAMESE_WINDOWS };
+        let mut c = Config { vk: system::TALK_KEY, mods: 0, toggle: false, top: false, place: None, live: false, mic: String::new(), theme: 2, english: !system::vietnamese() };
         for (key, value) in std::fs::read_to_string(beside("sealo.ini")).unwrap_or_default().lines().filter_map(|l| l.split_once('=')) {
             let number = value.trim().parse::<u32>();
             match (key.trim(), number) {
@@ -62,57 +57,19 @@ impl Config {
         let _ = std::fs::write(beside("sealo.ini"), text + &place);
     }
 
-    /// Ctrl, Alt and Shift only: Windows has no hot key for those, the app watches the keyboard instead.
+    /// Modifiers only: they are no hot key, the app watches the keyboard instead.
     pub fn only_modifiers(&self) -> bool {
         self.vk == 0 || is_modifier(self.vk)
     }
 
     pub fn key_name(&self) -> String {
         let mut name = String::new();
-        for (bit, word) in [(CTRL, "Ctrl + "), (ALT, "Alt + "), (SHIFT, "Shift + ")] {
+        for (bit, word) in system::MODIFIERS {
             if self.mods & bit != 0 {
                 name += word;
             }
         }
-        if self.vk == 0 { name.trim_end_matches(" + ").into() } else { name + &key_name(self.vk) }
-    }
-}
-
-/// Ctrl, Alt or Shift, left or right.
-pub fn is_modifier(vk: u16) -> bool {
-    (0xa0..=0xa5).contains(&vk)
-}
-
-fn key_name(vk: u16) -> String {
-    match vk {
-        0xa0 => t("Shift trái", "Left Shift").into(),
-        0xa1 => t("Shift phải", "Right Shift").into(),
-        0xa2 => t("Ctrl trái", "Left Ctrl").into(),
-        0xa3 => t("Ctrl phải", "Right Ctrl").into(),
-        0xa4 => t("Alt trái", "Left Alt").into(),
-        0xa5 => t("Alt phải", "Right Alt").into(),
-        0x08 => "Backspace".into(),
-        0x09 => "Tab".into(),
-        0x0d => "Enter".into(),
-        0x13 => "Pause".into(),
-        0x14 => "Caps Lock".into(),
-        0x20 => t("Phím cách", "Space").into(),
-        0x21 => "Page Up".into(),
-        0x22 => "Page Down".into(),
-        0x23 => "End".into(),
-        0x24 => "Home".into(),
-        0x25 => "←".into(),
-        0x26 => "↑".into(),
-        0x27 => "→".into(),
-        0x28 => "↓".into(),
-        0x2d => "Insert".into(),
-        0x2e => "Delete".into(),
-        0x30..=0x39 | 0x41..=0x5a => (vk as u8 as char).to_string(),
-        0x60..=0x69 => format!("{} {}", t("Số", "Num"), vk - 0x60),
-        0x70..=0x87 => format!("F{}", vk - 0x6f),
-        0x91 => "Scroll Lock".into(),
-        0xc0 => "`".into(),
-        _ => format!("{} {vk:#x}", t("Phím", "Key")),
+        if self.vk == 0 { name.trim_end_matches(" + ").into() } else { name + &system::key_name(self.vk) }
     }
 }
 
@@ -164,31 +121,6 @@ pub fn parse_pairs(text: &str) -> Result<Vec<(String, String)>, usize> {
 pub fn save_dictionary(rows: &[(String, String)]) -> bool {
     let text: String = rows.iter().map(|(a, b)| format!("{a} = {b}\n")).collect();
     std::fs::write(beside("dictionary.txt"), HEADER.to_string() + &text).is_ok()
-}
-
-const USER: H = 0x8000_0001u32 as i32 as isize as H; // HKEY_CURRENT_USER
-const RUN: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-
-/// Takes Sealo out of Windows' list of apps.
-pub fn unregister() {
-    unsafe { RegDeleteKeyW(USER, wide("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Sealo").as_ptr()) };
-}
-
-pub fn starts_with_windows() -> bool {
-    const ANY: u32 = 0xffff;
-    unsafe { RegGetValueW(USER, wide(RUN).as_ptr(), wide("Sealo").as_ptr(), ANY, null_mut(), null_mut(), null_mut()) == 0 }
-}
-
-pub fn start_with_windows(on: bool) {
-    let (key, name) = (wide(RUN), wide("Sealo"));
-    unsafe {
-        if on {
-            let path = wide(&format!("\"{}\"", std::env::current_exe().unwrap_or_default().display()));
-            RegSetKeyValueW(USER, key.as_ptr(), name.as_ptr(), 1, path.as_ptr(), path.len() as u32 * 2);
-        } else {
-            RegDeleteKeyValueW(USER, key.as_ptr(), name.as_ptr());
-        }
-    }
 }
 
 #[cfg(test)]

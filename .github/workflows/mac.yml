@@ -1,4 +1,4 @@
-# Tries the Mac side on every push to the "mac" branch. Publishes nothing.
+# Builds and tries the Mac app on every push to the "mac" branch. Publishes nothing; its log goes to the branch "mac-log".
 name: Mac
 
 on:
@@ -6,39 +6,38 @@ on:
     branches: [mac]
 
 permissions:
-  contents: write # its log goes to the branch "mac-log"
+  contents: write
 
 jobs:
-  server:
+  app:
     runs-on: macos-latest
     defaults:
       run:
         shell: bash -eo pipefail {0}
     steps:
       - uses: actions/checkout@v5
-      - name: Machine
-        run: (sw_vers; uname -m; sysctl -n machdep.cpu.brand_string hw.ncpu; rustc -vV; xcodebuild -version) 2>&1 | tee -a $RUNNER_TEMP/log.txt
-      - name: Test and build the server
+      - name: Build
         run: |
-          exec > >(tee -a $RUNNER_TEMP/log.txt) 2>&1
+          mkdir -p $RUNNER_TEMP/out; exec > >(tee -a $RUNNER_TEMP/out/log.txt) 2>&1
           rustup update stable --no-self-update
-          rustup target add aarch64-apple-darwin x86_64-apple-darwin
           cargo test --manifest-path server/Cargo.toml
-          for t in aarch64-apple-darwin x86_64-apple-darwin; do cargo build --release --manifest-path server/Cargo.toml --target $t --target-dir target; done
-          lipo -create -output tinyasr-server target/*/release/tinyasr-server && lipo -info tinyasr-server && ls -la tinyasr-server
-      - name: Hear a sentence
+          ./build-mac.sh
+      - name: Try it
         run: |
-          exec > >(tee -a $RUNNER_TEMP/log.txt) 2>&1
+          exec > >(tee -a $RUNNER_TEMP/out/log.txt) 2>&1
+          out=$RUNNER_TEMP/out; app=target/mac/Sealo.app/Contents/MacOS; data="$HOME/Library/Application Support/Sealo"
+          $app/Sealo --shot $out
+          mkdir -p "$data/models"
           base=https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models
-          for f in vi.tzf silero_vad.onnx; do curl -sSfL $base/$f.gz | gunzip > $f; done
-          say -v '?' | grep vi_VN || true
-          say -v Linh -o a.aiff 'Xin chào, tôi đang làm việc trên máy Mac.' && afconvert -f WAVE -d LEI16@24000 -c 1 a.aiff a.wav
-          ./tinyasr-server 7946 vi.tzf silero_vad.onnx vi 10 1.5 & sleep 1
-          for i in 1 2 3; do curl -sS -w ' %{time_total}s\n' -F file=@a.wav http://127.0.0.1:7946/v1/audio/transcriptions; done
-          ps -axo rss,comm | grep tinyasr-server | head -1
+          for f in vi.tzf silero_vad.onnx; do curl -sSfL $base/$f.gz | gunzip > "$data/models/$f"; done
+          open target/mac/Sealo.app; sleep 6
+          ps -axo pid,rss,%cpu,comm | grep -i sealo | grep -v grep || echo "NOT RUNNING"
+          screencapture -x $out/screen.png || true
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i sealo && head -c 6000 ~/Library/Logs/DiagnosticReports/Sealo* || true
+          hdiutil attach -quiet dist/Sealo.dmg && ls /Volumes/Sealo && hdiutil detach -quiet /Volumes/Sealo
       - name: Keep the log
         if: always()
         run: |
-          mkdir $RUNNER_TEMP/out && cd $RUNNER_TEMP/out && cp $RUNNER_TEMP/log.txt . && cp $RUNNER_TEMP/*.png . 2>/dev/null || true
+          cd $RUNNER_TEMP/out
           git init -q -b mac-log && git add -A && git -c user.name=sealo -c user.email=sealo@users.noreply.github.com commit -qm "Log of $GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" mac-log

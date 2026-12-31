@@ -12,6 +12,8 @@ mod look;
 #[path = "../../shared/pattern.rs"]
 mod pattern;
 mod settings;
+#[path = "windows/system.rs"]
+mod system;
 mod words;
 
 use audio::Recorder;
@@ -21,6 +23,7 @@ use engine::VIETNAMESE;
 use ffi::*;
 use look::{Mode, PALETTES};
 use settings::{Act, Fonts, View};
+use system::{at_login, icon, is_modifier, set_at_login, unregister};
 use words::{set_english, t};
 use std::ptr::{null, null_mut};
 use std::sync::mpsc::{Sender, channel};
@@ -466,7 +469,7 @@ impl App {
 
     fn set_icon(&mut self) {
         unsafe {
-            let old = std::mem::replace(&mut self.icon, icons::icon(self.config.theme, GetSystemMetrics(49)));
+            let old = std::mem::replace(&mut self.icon, icon(self.config.theme, GetSystemMetrics(49)));
             if let Some(w) = &self.window {
                 SendMessageW(w.hwnd, 0x80, 0, self.icon as isize);
             }
@@ -535,7 +538,7 @@ impl App {
             }
             Act::Mic => {
                 let names = audio::microphones();
-                let mut items = vec![t("Mặc định của Windows", "Windows default").to_string()];
+                let mut items = vec![t("Mặc định của máy", "System default").to_string()];
                 items.extend(names.iter().cloned());
                 let now = names.iter().position(|n| *n == self.config.mic).map_or(0, |i| i + 1);
                 let Some(hwnd) = self.window.as_ref().map(|w| w.hwnd) else { return };
@@ -548,7 +551,7 @@ impl App {
                 set_english(on);
                 self.tray(1);
             }
-            Act::Autostart => start_with_windows(!starts_with_windows()),
+            Act::Autostart => set_at_login(!at_login()),
             Act::Download => self.fetch(),
             Act::Delete if self.state != State::Idle => self.note(t("Đang nghe dở, nói xong rồi xóa nhé.", "Still listening, finish the sentence first.")),
             Act::Delete if !sure => {
@@ -924,7 +927,7 @@ unsafe extern "system" fn settings_proc(hwnd: H, message: u32, wparam: usize, lp
                 let w = a.window.as_mut().unwrap();
                 let mut c = Canvas::new((settings::W * a.s) as i32, (settings::HEIGHT * a.s) as i32);
                 w.hits = settings::paint(&mut c, &View {
-                    s: a.s, fonts: &w.fonts, config: &a.config, page: w.page, autostart: starts_with_windows(), ready: VIETNAMESE.ready(), download: a.download, deleting: w.deleting,
+                    s: a.s, fonts: &w.fonts, config: &a.config, page: w.page, autostart: at_login(), ready: VIETNAMESE.ready(), download: a.download, deleting: w.deleting,
                     capturing: w.capturing, seen: w.seen, rows: &w.rows, find: &w.find, list_page: w.list_page, editing: w.editing, bulk: w.bulk, note: &w.note,
                 });
                 BitBlt(dc, 0, 0, c.w, c.h, c.dc, 0, 0, 0x00cc_0020);
@@ -1137,7 +1140,7 @@ fn uninstall(quiet: bool) {
         unsafe { PostMessageW(running, QUIT, 0, 0) };
         std::thread::sleep(Duration::from_millis(150));
     }
-    start_with_windows(false);
+    set_at_login(false);
     unregister();
     let place = |name: &str| std::env::var_os(name).map(std::path::PathBuf::from).unwrap_or_default();
     let _ = std::fs::remove_file(place("APPDATA").join("Microsoft\\Windows\\Start Menu\\Programs\\Sealo.lnk"));
@@ -1201,7 +1204,7 @@ fn main() {
             mode: Mode::Done, since: now, started: now, seconds: 0, level: 0.0, show: 0.0, held: false, clean: false, pasting: now, kept: None, window: None, download: None,
         }));
         let a = app().unwrap();
-        a.icon = icons::icon(a.config.theme, GetSystemMetrics(49));
+        a.icon = icon(a.config.theme, GetSystemMetrics(49));
         a.tray(0);
         // keys while another program is in front; Windows sends them, nothing hooks into the keyboard
         RegisterRawInputDevices(&RAWINPUTDEVICE { page: 1, usage: 6, flags: 0x100, target: host }, 1, size_of::<RAWINPUTDEVICE>() as u32);
