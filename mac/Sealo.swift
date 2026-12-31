@@ -46,7 +46,7 @@ func drawSymbol(_ name: UnsafePointer<CChar>?, _ points: Float, _ out: UnsafeMut
     let size = NSSize(width: symbol.size.width * shrink, height: symbol.size.height * shrink)
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
-    symbol.draw(in: NSRect(x: (CGFloat(n) - size.width) / 2, y: (CGFloat(n) - size.height) / 2, width: size.width, height: size.height))
+    symbol.draw(in: NSRect(x: (CGFloat(n) - size.width) / 2, y: (CGFloat(n) - size.height) / 2 + CGFloat(n) * 0.1, width: size.width, height: size.height))
     NSGraphicsContext.restoreGraphicsState()
     context.flush()
     for i in 0..<n * n { out[i] = rgba[i * 4 + 3] }
@@ -258,7 +258,7 @@ final class App: NSObject, NSApplicationDelegate, NSTextFieldDelegate, NSWindowD
     }
 
     private var accessNote: String {
-        t("Bật Sealo trong Cài đặt hệ thống > Quyền riêng tư > Trợ năng, rồi mở lại Sealo.", "Turn Sealo on in System Settings > Privacy > Accessibility, then open it again.")
+        t("Bật Sealo trong Quyền riêng tư > Trợ năng, rồi mở lại.", "Turn Sealo on in Privacy > Accessibility, then reopen it.")
     }
 
     func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool {

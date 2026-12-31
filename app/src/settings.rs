@@ -18,7 +18,7 @@ const PAGES: [([&str; 2], [&str; 2], &str); 5] = [
     (["Nói", "Talk"], ["Phím, micro và cách bắt đầu một câu.", "The key, the microphone and how a sentence starts."], "\u{e720}"),
     (["Giao diện", "Theme"], ["Thanh hiện lên lúc bạn nói.", "The bar that shows while you talk."], "\u{e790}"),
     (["Từ điển", "Dictionary"], ["Những từ máy hay nghe nhầm.", "Words it keeps mishearing."], "\u{e82d}"),
-    (["Models", "Models"], ["Chạy ngay trong máy, giọng nói không gửi đi đâu.", "Runs on this PC; your voice goes nowhere."], "\u{e896}"),
+    (["Models", "Models"], ["Chạy ngay trong máy, giọng nói không gửi đi đâu.", "Runs on this computer; your voice goes nowhere."], "\u{e896}"),
     (["Chung", "General"], ["Những thứ còn lại.", "Everything else."], "\u{e713}"),
 ];
 
@@ -176,7 +176,7 @@ pub fn paint(c: &mut Canvas, v: &View) -> Vec<([f32; 4], Act)> {
                     (false, true) => format!("2.  Hold {key}, talk, then let go."),
                     (true, true) => format!("2.  Press {key}, talk, then press again."),
                 },
-                t("3.  Chữ tự hiện ra. Bấm ✕ trên thanh để bỏ câu.", "3.  The words appear. Click ✕ on the bar to drop the sentence.").to_string(),
+                t("3.  Chữ tự hiện ra. Bấm ✕ trên thanh để bỏ câu.", "3.  The words appear. ✕ on the bar drops the sentence.").to_string(),
             ];
             k.fill(LEFT, 298.0, RIGHT - LEFT, 104.0, 12.0, 0.05);
             for (i, step) in steps.iter().enumerate() {
@@ -286,7 +286,7 @@ pub fn paint(c: &mut Canvas, v: &View) -> Vec<([f32; 4], Act)> {
                 }
                 _ => {
                     k.write(&f.small, &format!("{} · {} MB", t("Của Telegram", "By Telegram"), VIETNAMESE.megabytes), LEFT + 18.0, TOP + 38.0, p.dim);
-                    k.write(&f.small, t("Chưa có trong máy", "Not on this PC yet"), LEFT + 18.0, TOP + 56.0, p.dim);
+                    k.write(&f.small, t("Chưa có trong máy", "Not downloaded yet"), LEFT + 18.0, TOP + 56.0, p.dim);
                     k.button(t("Tải về", "Download"), RIGHT - 112.0, TOP + 27.0, 94.0, true, Act::Download);
                 }
             }
@@ -294,7 +294,7 @@ pub fn paint(c: &mut Canvas, v: &View) -> Vec<([f32; 4], Act)> {
         _ => {
             let y = row(&mut k, 0, t("Ngôn ngữ", "Language"), "");
             k.pair(["Tiếng Việt", "English"], Some(english()), x, y, [Act::English(false), Act::English(true)]);
-            let y = row(&mut k, 1, t(system::AT_LOGIN[0], system::AT_LOGIN[1]), t("Bật máy là nói được ngay.", "Ready as soon as the PC is on."));
+            let y = row(&mut k, 1, t(system::AT_LOGIN[0], system::AT_LOGIN[1]), t("Bật máy là nói được ngay.", "Ready right after you sign in."));
             k.switch(v.autostart, y, Act::Autostart);
             row(&mut k, 2, t("Tạm tắt hoặc thoát", "Pause or quit"), t("Bấm chuột phải vào biểu tượng Sealo cạnh đồng hồ.", "Right-click the Sealo icon next to the clock."));
             row(&mut k, 3, t("Phiên bản", "Version"), &format!("Sealo {} · {}", env!("CARGO_PKG_VERSION"), t("không lưu giọng nói, không lưu câu đã nói", "keeps neither your voice nor your words")));
