@@ -1,0 +1,33 @@
+# Tries the Mac side on every push to the "mac" branch. Publishes nothing.
+name: Mac
+
+on:
+  push:
+    branches: [mac]
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Machine
+        run: sw_vers; uname -m; sysctl -n machdep.cpu.brand_string hw.ncpu; rustc -vV; xcodebuild -version
+      - name: Test and build the server
+        run: |
+          rustup update stable --no-self-update
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          cargo test --manifest-path server/Cargo.toml
+          for t in aarch64-apple-darwin x86_64-apple-darwin; do cargo build --release --manifest-path server/Cargo.toml --target $t --target-dir target; done
+          lipo -create -output tinyasr-server target/*/release/tinyasr-server && lipo -info tinyasr-server && ls -la tinyasr-server
+      - name: Hear a sentence
+        run: |
+          base=https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models
+          for f in vi.tzf silero_vad.onnx; do curl -sSfL $base/$f.gz | gunzip > $f; done
+          say -v '?' | grep vi_VN || true
+          say -v Linh -o a.aiff 'Xin chào, tôi đang làm việc trên máy Mac.' && afconvert -f WAVE -d LEI16@24000 -c 1 a.aiff a.wav
+          ./tinyasr-server 7946 vi.tzf silero_vad.onnx vi 10 1.5 & sleep 1
+          for i in 1 2 3; do curl -sS -w ' %{time_total}s\n' -F file=@a.wav http://127.0.0.1:7946/v1/audio/transcriptions; done
+          ps -axo rss,comm | grep tinyasr-server | head -1
