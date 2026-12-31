@@ -20,7 +20,7 @@ roughly 20 MB of memory while it waits.
 
 ## Install
 
-1. Download [**Sealo-Setup.exe**](https://github.com/truongezgg/alo-dictation/releases/latest/download/Sealo-Setup.exe) and open it. Sealo installs itself and starts; it
+1. Download [**Sealo-Setup.exe**](https://github.com/truongezgg/sealo-dictation/releases/latest/download/Sealo-Setup.exe) and open it. Sealo installs itself and starts; it
    needs no administrator rights.
 2. On the first start, click **Download** to fetch the speech model (39 MB, once).
 3. Put the cursor in any text field, hold **F9**, speak, and let go.
@@ -82,8 +82,8 @@ Requests from web pages are refused.
 You need [Rust](https://rustup.rs) 1.88 or newer. Sealo is developed with the `x86_64-pc-windows-gnu` toolchain.
 
 ```powershell
-git clone https://github.com/truongezgg/alo-dictation
-cd alo-dictation
+git clone https://github.com/truongezgg/sealo-dictation
+cd sealo-dictation
 .\build.ps1
 ```
 

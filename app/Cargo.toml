@@ -3,7 +3,7 @@ name = "sealo"
 version = "0.2.0"
 edition = "2024"
 license-file = "../LICENSE"
-repository = "https://github.com/truongezgg/alo-dictation"
+repository = "https://github.com/truongezgg/sealo-dictation"
 publish = false
 description = "Sealo: hold a key, speak, and the words land at the cursor."
 

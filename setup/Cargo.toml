@@ -3,7 +3,7 @@ name = "sealo-setup"
 version = "0.2.0"
 edition = "2024"
 license-file = "../LICENSE"
-repository = "https://github.com/truongezgg/alo-dictation"
+repository = "https://github.com/truongezgg/sealo-dictation"
 publish = false
 description = "One file that installs Sealo. Build it with build.ps1, which puts the programs into dist first."
 

@@ -119,7 +119,7 @@ fn register(folder: &Path) {
     let texts = [
         ("DisplayName", "Sealo".to_string()), ("DisplayVersion", env!("CARGO_PKG_VERSION").into()), ("Publisher", "truongezgg".into()), ("DisplayIcon", program.clone()),
         ("InstallLocation", folder.display().to_string()), ("UninstallString", format!("\"{program}\" --uninstall")),
-        ("QuietUninstallString", format!("\"{program}\" --uninstall --quiet")), ("URLInfoAbout", "https://github.com/truongezgg/alo-dictation".into()),
+        ("QuietUninstallString", format!("\"{program}\" --uninstall --quiet")), ("URLInfoAbout", "https://github.com/truongezgg/sealo-dictation".into()),
     ];
     for (name, text) in texts {
         let text = wide(&text);

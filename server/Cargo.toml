@@ -3,7 +3,7 @@ name = "tinyasr-server"
 version = "0.2.0"
 edition = "2024"
 license-file = "../LICENSE"
-repository = "https://github.com/truongezgg/alo-dictation"
+repository = "https://github.com/truongezgg/sealo-dictation"
 publish = false
 description = "A small local speech-to-text server around TinyASR, with an OpenAI-style endpoint and live text."
 
