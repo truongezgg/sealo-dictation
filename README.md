@@ -13,6 +13,7 @@ roughly 20 MB of memory while it waits.
 - **Private.** Speech is recognized on your own CPU. Sealo stores neither your voice nor what you said.
 - **Vietnamese first, English welcome.** Everyday English words mixed into a Vietnamese sentence usually come out right.
 - **A dictionary you control.** Teach it the names and terms it keeps mishearing. Search, edit in place, or paste two columns from Excel.
+- **Regular expressions** for those who want them: `/ba\s?(xeo|seo)/ = Paseo`.
 - **Your key, your way.** Any key or combination, such as `F9` or `Ctrl + Alt`. Hold it to talk, or press once to start and once to stop.
 - **Live draft.** Optionally watch the words appear while you are still speaking.
 - **Six themes.** Glass, Black, Smiley, Pixel, Orb and Clay. Drag the bar wherever you want it.
@@ -46,6 +47,21 @@ Requires 64-bit Windows 10 or 11 and a microphone.
 
 Everything Sealo keeps is in `%LOCALAPPDATA%\Programs\Sealo`: `sealo.ini` (settings), `dictionary.txt` and `models\`. Uninstall it from **Settings > Apps** like any
 other program.
+
+### Dictionary and regular expressions
+
+Each entry is a pair, `heard = right`. Plain words match whole words in any case, and the right words also help the model to hear better. An entry between slashes is
+a regular expression instead; it is applied after the plain words:
+
+```
+gu gồ = Google
+/ba\s?(xeo|seo|sẹo)/ = Paseo
+/phiên bản (\d+) chấm (\d+)/ = v$1.$2
+/\s*xuống dòng\s*/ = \n
+```
+
+Supported: `.` `[a-z]` `[^a-z]` `\d` `\w` `\s` `\b` `^` `$` `( )` `(?: )` `|` `*` `+` `?` `{2,5}` and lazy `*?` `+?`; in the replacement `$0` to `$9`, `\n`, `\t`.
+Case is ignored. Look-around and back-references are not supported.
 
 ## How it works
 

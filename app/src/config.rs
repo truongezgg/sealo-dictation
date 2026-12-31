@@ -1,6 +1,7 @@
 //! What the user chose: sealo.ini and dictionary.txt next to the exe, and the "start with Windows" key.
 use crate::engine::beside;
 use crate::ffi::*;
+use crate::pattern::{Line, Pattern, split_line};
 use crate::words::t;
 use std::ptr::null_mut;
 
@@ -119,26 +120,42 @@ const HEADER: &str = "# nghe thành = sửa thành (mỗi dòng một cặp; s�
 
 pub fn dictionary() -> Vec<(String, String)> {
     let text = std::fs::read_to_string(beside("dictionary.txt")).unwrap_or_default();
-    text.trim_start_matches('\u{feff}')
-        .lines()
-        .filter(|l| !l.trim_start().starts_with('#'))
-        .filter_map(|l| l.split_once('='))
-        .map(|(a, b)| (a.trim().to_string(), b.trim().to_string()))
+    let lines = text.trim_start_matches('\u{feff}').lines().filter(|l| !l.trim_start().starts_with('#'));
+    lines
+        .filter_map(|l| match split_line(l)? {
+            Line::Words(a, b) => Some((a.to_string(), b.to_string())),
+            Line::Pattern(a, b) => Some((format!("/{a}/"), b.to_string())),
+        })
         .collect()
 }
 
-/// Pairs typed or pasted as text, one on a line: "heard = right", or two columns from Excel. Err: the first line without two parts.
-pub fn parse_pairs(text: &str) -> Result<Vec<(String, String)>, usize> {
+/// One pair as it goes into the dictionary: words tidied up, a `/pattern/` as it is. None: a side is missing or the pattern is wrong.
+pub fn pair(heard: &str, right: &str) -> Option<(String, String)> {
+    let (heard, right) = (heard.trim(), right.trim());
+    if let Some(Line::Pattern(pattern, _)) = split_line(&format!("{heard} ="))
+        && heard.len() == pattern.len() + 2
+    {
+        return Pattern::new(pattern).map(|_| (heard.to_string(), right.to_string()));
+    }
     let clean = |s: &str| s.replace(['=', '\t'], " ").split_whitespace().collect::<Vec<_>>().join(" ");
+    Some((clean(heard), clean(right))).filter(|(a, b)| !a.is_empty() && !b.is_empty())
+}
+
+/// Pairs typed or pasted as text, one on a line: "heard = right", or two columns from Excel. Err: the first line that makes no sense.
+pub fn parse_pairs(text: &str) -> Result<Vec<(String, String)>, usize> {
     let mut rows: Vec<(String, String)> = Vec::new();
     for (i, line) in text.lines().enumerate() {
         if line.trim().is_empty() || line.trim_start().starts_with('#') {
             continue;
         }
-        let parts = ["\t", "=", "→", "->"].iter().find_map(|sign| line.split_once(sign));
-        let (heard, right) = parts.map(|(a, b)| (clean(a), clean(b))).filter(|(a, b)| !a.is_empty() && !b.is_empty()).ok_or(i + 1)?;
-        if !rows.iter().any(|(a, _)| a.to_lowercase() == heard.to_lowercase()) {
-            rows.push((heard, right));
+        let row = match split_line(line) {
+            Some(Line::Words(a, b)) => pair(a, b),
+            Some(Line::Pattern(a, b)) => pair(&format!("/{a}/"), b),
+            None => None,
+        };
+        let row = row.ok_or(i + 1)?;
+        if !rows.iter().any(|(a, _)| a.to_lowercase() == row.0.to_lowercase()) {
+            rows.push(row);
         }
     }
     Ok(rows)
@@ -184,5 +201,7 @@ mod tests {
         assert_eq!(super::parse_pairs("a = b\nno sign"), Err(2));
         assert_eq!(super::parse_pairs("a ="), Err(1));
         assert_eq!(super::parse_pairs(""), Ok(vec![]));
+        assert_eq!(super::parse_pairs("/ba\\s?(xeo|seo)/ = Paseo\n/ờ+/ ="), Ok(vec![pair("/ba\\s?(xeo|seo)/", "Paseo"), pair("/ờ+/", "")]));
+        assert_eq!(super::parse_pairs("a = b\n/(a/ = b"), Err(2));
     }
 }

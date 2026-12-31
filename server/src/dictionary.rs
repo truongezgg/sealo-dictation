@@ -1,10 +1,13 @@
-//! The user's dictionary: `dictionary.txt` next to the exe, one `heard = right` per line, `#` for comments.
+//! The user's dictionary: `dictionary.txt` next to the exe, one `heard = right` or `/pattern/ = replacement` per line, `#` for comments.
 //! Read again for every clip, so an edit counts from the next one.
+use crate::pattern::{Line, Pattern, split_line};
 use std::path::PathBuf;
 
 pub struct Dictionary {
     /// Heard words (lower case) and what to write instead; the longest first.
     entries: Vec<(Vec<String>, String)>,
+    /// Patterns and their replacements, in the order of the file; they work on what the words left.
+    patterns: Vec<(Pattern, String)>,
 }
 
 fn path() -> Option<PathBuf> {
@@ -24,22 +27,21 @@ impl Dictionary {
     }
 
     fn parse(text: &str) -> Dictionary {
-        let mut entries: Vec<(Vec<String>, String)> = text
-            .trim_start_matches('\u{feff}')
-            .lines()
-            .filter(|line| !line.trim_start().starts_with('#'))
-            .filter_map(|line| line.split_once('='))
-            .map(|(heard, right)| {
-                let words = heard.split_whitespace().map(|w| split(w).1.to_lowercase()).collect();
-                (words, right.trim().to_string())
-            })
-            .filter(|(heard, right): &(Vec<String>, String)| !heard.is_empty() && !right.is_empty())
-            .collect();
+        let (mut entries, mut patterns): (Vec<(Vec<String>, String)>, _) = (Vec::new(), Vec::new());
+        for line in text.trim_start_matches('\u{feff}').lines().filter(|line| !line.trim_start().starts_with('#')) {
+            match split_line(line) {
+                Some(Line::Words(heard, right)) if !heard.is_empty() && !right.is_empty() => {
+                    entries.push((heard.split_whitespace().map(|w| split(w).1.to_lowercase()).collect(), right.to_string()));
+                }
+                Some(Line::Pattern(pattern, right)) => patterns.extend(Pattern::new(pattern).map(|p| (p, right.to_string()))),
+                _ => {}
+            }
+        }
         // a right word heard in the wrong case ("rust") is corrected too
         let own_case: Vec<_> = entries.iter().map(|(_, right)| (right.split_whitespace().map(str::to_lowercase).collect(), right.clone())).collect();
         entries.extend(own_case);
         entries.sort_by_key(|(heard, _)| std::cmp::Reverse(heard.len()));
-        Dictionary { entries }
+        Dictionary { entries, patterns }
     }
 
     /// The right words, for the recognizer to lean towards.
@@ -80,7 +82,8 @@ impl Dictionary {
                 }
             }
         }
-        out.join(" ")
+        let text = self.patterns.iter().fold(out.join(" "), |text, (pattern, right)| pattern.replace(&text, right));
+        text.trim_matches(' ').to_string()
     }
 }
 
@@ -96,5 +99,12 @@ mod tests {
         assert_eq!(d.fix("place, in Paselo ba"), "place, in Paselo ba");
         assert_eq!(d.fix("cái PLUGIN của paseo"), "cái plugin của Paseo");
         assert_eq!(d.fix(""), "");
+    }
+
+    #[test]
+    fn patterns_come_after_the_words() {
+        let d = Dictionary::parse("gu gồ = Google\n/google (\\w+)/ = Google $1!\n/(broken/ = x\n/\\s*xuống dòng\\s*/ = \\n\n/^ờ,? */ =\n");
+        assert_eq!(d.fix("Ờ, mở gu gồ maps xuống dòng xong"), "mở Google maps!\nxong");
+        assert_eq!(d.hints(), ["Google"]);
     }
 }

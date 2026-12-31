@@ -6,6 +6,8 @@
 #![windows_subsystem = "windows"] // no console window
 
 mod dictionary;
+#[path = "../../shared/pattern.rs"]
+mod pattern;
 
 use dictionary::Dictionary;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -94,7 +96,7 @@ impl Recognizer {
                     _ => {}
                 }
             }
-            let text = dictionary.fix(&(settled.clone() + &open));
+            let text = dictionary.fix(&(settled.clone() + &open)).replace('\n', " "); // one line each
             if text != shown {
                 out.write_all((text.clone() + "\n").as_bytes())?;
                 shown = text;

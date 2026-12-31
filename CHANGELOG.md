@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- The dictionary understands regular expressions: write the entry between slashes, such as `/ba\s?(xeo|seo)/ = Paseo`
+
+The README lists what a pattern may contain. To update, open `Sealo-Setup.exe`; your settings and dictionary stay.
+
 ## 0.2.0
 
 Alo is now called **Sealo**. Nothing else changes: the same light, offline Vietnamese voice typing for Windows.

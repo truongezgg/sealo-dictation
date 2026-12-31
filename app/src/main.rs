@@ -9,6 +9,8 @@ mod engine;
 mod ffi;
 mod icons;
 mod look;
+#[path = "../../shared/pattern.rs"]
+mod pattern;
 mod settings;
 mod words;
 
@@ -603,11 +605,12 @@ impl App {
     /// Adds the pair in the boxes, or puts it in place of the row being changed.
     fn add_word(&mut self) {
         let Some(w) = &mut self.window else { return };
-        let read = |hwnd: H| window_text(hwnd).replace(['=', '\t'], " ").split_whitespace().collect::<Vec<_>>().join(" ");
-        let (heard, right) = (read(w.edits[0]), read(w.edits[1]));
-        if heard.is_empty() || right.is_empty() {
+        let Some((heard, right)) = pair(&window_text(w.edits[0]), &window_text(w.edits[1])) else {
+            if window_text(w.edits[0]).trim_start().starts_with('/') {
+                return self.note(t("Regex chưa đúng.", "That regular expression is not valid."));
+            }
             return self.note(t("Điền cả hai ô: từ máy hay nghe nhầm, và từ đúng.", "Fill in both boxes: the misheard word and the right one."));
-        }
+        };
         let old = w.editing;
         let mut at = old.unwrap_or(0);
         if let Some(i) = old {
@@ -666,7 +669,7 @@ impl App {
                 true
             }
             Err(line) => {
-                self.note(&format!("{} {line}: {}", t("Dòng", "Line"), t("cần có dạng nghe = sửa", "should read heard = right")));
+                self.note(&format!("{} {line}: {}", t("Dòng", "Line"), t("chưa đúng dạng nghe = sửa, hoặc regex sai", "should read heard = right, or its pattern is wrong")));
                 false
             }
         }
