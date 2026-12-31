@@ -1,0 +1,47 @@
+# A tag such as v0.1.0 builds Alo-Setup.exe from that source and publishes it under Releases.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  setup:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+          rustup default stable-x86_64-pc-windows-gnu
+          rustc -vV
+      - name: Test
+        run: |
+          cargo test --manifest-path server/Cargo.toml
+          if ($LASTEXITCODE) { exit 1 }
+          cargo test --manifest-path app/Cargo.toml
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Build
+        run: ./build.ps1
+      - name: Check that the setup unpacks
+        run: |
+          $setup = Start-Process dist/Alo-Setup.exe -ArgumentList '--to', "$env:RUNNER_TEMP\alo" -PassThru -Wait
+          if ($setup.ExitCode) { exit 1 }
+          foreach ($file in 'alo.exe', 'tinyasr-server.exe') {
+            if ((Get-FileHash "dist/$file").Hash -ne (Get-FileHash "$env:RUNNER_TEMP\alo\$file").Hash) { exit 1 }
+          }
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $all = Get-Content CHANGELOG.md -Raw
+          $part = [regex]::Match($all, "(?ms)^## $([regex]::Escape($version))\s*$(.*?)(?=^## |\z)")
+          if (-not $part.Success) { throw "CHANGELOG.md says nothing about $version" }
+          $hash = (Get-FileHash dist/Alo-Setup.exe -Algorithm SHA256).Hash.ToLower()
+          "$($part.Groups[1].Value.Trim())`n`nSHA-256 of ``Alo-Setup.exe``: ``$hash``" | Set-Content notes.md
+          gh release create $env:GITHUB_REF_NAME dist/Alo-Setup.exe --title "Alo $version" --notes-file notes.md
+          if ($LASTEXITCODE) { exit 1 }
