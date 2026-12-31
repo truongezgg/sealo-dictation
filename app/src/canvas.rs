@@ -1,47 +1,8 @@
-//! A small software canvas: premultiplied BGRA pixels in a Windows bitmap, shapes by signed distance, text by GDI.
-use crate::ffi::*;
-use std::ptr::null_mut;
-
-pub struct Canvas {
-    pub w: i32,
-    pub h: i32,
-    pub dc: H,
-    pub bitmap: H,
-    old: H,
-    px: *mut u32,
-}
-
-pub struct Font(H);
-
-impl Font {
-    pub fn new(name: &str, size: f32, weight: i32, italic: bool) -> Font {
-        const ANTIALIASED: u32 = 4;
-        Font(unsafe { CreateFontW(-size.round() as i32, 0, 0, 0, weight, italic as u32, 0, 0, 1, 0, 0, ANTIALIASED, 0, wide(name).as_ptr()) })
-    }
-
-    pub fn handle(&self) -> H {
-        self.0
-    }
-
-    pub fn measure(&self, text: &str) -> (i32, i32) {
-        unsafe {
-            let dc = CreateCompatibleDC(null_mut());
-            let old = SelectObject(dc, self.0);
-            let text: Vec<u16> = text.encode_utf16().collect();
-            let mut size = POINT::default();
-            GetTextExtentPoint32W(dc, text.as_ptr(), text.len() as i32, &mut size);
-            SelectObject(dc, old);
-            DeleteDC(dc);
-            (size.x, size.y)
-        }
-    }
-}
-
-impl Drop for Font {
-    fn drop(&mut self) {
-        unsafe { DeleteObject(self.0) };
-    }
-}
+//! A small software canvas: premultiplied BGRA pixels, shapes by signed distance. The bitmap and the letters come from the system.
+#[cfg_attr(windows, path = "windows/surface.rs")]
+#[cfg_attr(target_os = "macos", path = "mac/surface.rs")]
+mod surface;
+pub use surface::{Canvas, Font};
 
 pub fn mix(a: u32, b: u32, t: f32) -> u32 {
     let t = t.clamp(0.0, 1.0);
@@ -63,21 +24,6 @@ pub fn cover(distance: f32) -> f32 {
 }
 
 impl Canvas {
-    pub fn new(w: i32, h: i32) -> Canvas {
-        unsafe {
-            let dc = CreateCompatibleDC(null_mut());
-            let info = BITMAPINFOHEADER { size: 40, width: w, height: -h, planes: 1, bits: 32, ..Default::default() };
-            let mut px = null_mut();
-            let bitmap = CreateDIBSection(dc, &info, 0, &mut px, null_mut(), 0);
-            assert!(!bitmap.is_null(), "no memory for a bitmap");
-            Canvas { w, h, dc, bitmap, old: SelectObject(dc, bitmap), px: px.cast() }
-        }
-    }
-
-    pub fn pixels(&mut self) -> &mut [u32] {
-        unsafe { std::slice::from_raw_parts_mut(self.px, (self.w * self.h) as usize) }
-    }
-
     /// Paints `shade(x, y)` = (colour, opacity) over the pixels of a box; x and y are pixel centres.
     pub fn paint(&mut self, x0: f32, y0: f32, x1: f32, y1: f32, shade: impl Fn(f32, f32) -> (u32, f32)) {
         let (w, h) = (self.w, self.h);
@@ -122,35 +68,11 @@ impl Canvas {
 
     /// Text with its top left corner at (x, y).
     pub fn text(&mut self, font: &Font, text: &str, x: f32, y: f32, color: u32, alpha: f32) {
-        let (w, h) = font.measure(text);
-        if w == 0 {
-            return;
-        }
-        let mut mask = Canvas::new(w + 4, h);
-        unsafe {
-            let old = SelectObject(mask.dc, font.0);
-            SetTextColor(mask.dc, 0xffffff);
-            SetBkMode(mask.dc, 1);
-            let text: Vec<u16> = text.encode_utf16().collect();
-            TextOutW(mask.dc, 1, 0, text.as_ptr(), text.len() as i32);
-            GdiFlush();
-            SelectObject(mask.dc, old);
-        }
-        let (mw, mh, x, y) = (mask.w, mask.h, x.round() as i32 - 1, y.round() as i32);
-        let mask = mask.pixels();
+        let (mw, mh, mask) = font.mask(text);
+        let (x, y) = (x.round() as i32 - 1, y.round() as i32);
         self.paint(x as f32, y as f32, (x + mw) as f32, (y + mh) as f32, |px, py| {
-            (color, (mask[((py as i32 - y) * mw + px as i32 - x) as usize] >> 8 & 255) as f32 / 255.0 * alpha)
+            (color, mask[((py as i32 - y) * mw + px as i32 - x) as usize] as f32 / 255.0 * alpha)
         });
-    }
-}
-
-impl Drop for Canvas {
-    fn drop(&mut self) {
-        unsafe {
-            SelectObject(self.dc, self.old);
-            DeleteObject(self.bitmap);
-            DeleteDC(self.dc);
-        }
     }
 }
 

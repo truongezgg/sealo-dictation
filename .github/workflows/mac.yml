@@ -6,17 +6,21 @@ on:
     branches: [mac]
 
 permissions:
-  contents: read
+  contents: write # its log goes to the branch "mac-log"
 
 jobs:
   server:
     runs-on: macos-latest
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
     steps:
       - uses: actions/checkout@v5
       - name: Machine
-        run: sw_vers; uname -m; sysctl -n machdep.cpu.brand_string hw.ncpu; rustc -vV; xcodebuild -version
+        run: (sw_vers; uname -m; sysctl -n machdep.cpu.brand_string hw.ncpu; rustc -vV; xcodebuild -version) 2>&1 | tee -a $RUNNER_TEMP/log.txt
       - name: Test and build the server
         run: |
+          exec > >(tee -a $RUNNER_TEMP/log.txt) 2>&1
           rustup update stable --no-self-update
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
           cargo test --manifest-path server/Cargo.toml
@@ -24,6 +28,7 @@ jobs:
           lipo -create -output tinyasr-server target/*/release/tinyasr-server && lipo -info tinyasr-server && ls -la tinyasr-server
       - name: Hear a sentence
         run: |
+          exec > >(tee -a $RUNNER_TEMP/log.txt) 2>&1
           base=https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models
           for f in vi.tzf silero_vad.onnx; do curl -sSfL $base/$f.gz | gunzip > $f; done
           say -v '?' | grep vi_VN || true
@@ -31,3 +36,9 @@ jobs:
           ./tinyasr-server 7946 vi.tzf silero_vad.onnx vi 10 1.5 & sleep 1
           for i in 1 2 3; do curl -sS -w ' %{time_total}s\n' -F file=@a.wav http://127.0.0.1:7946/v1/audio/transcriptions; done
           ps -axo rss,comm | grep tinyasr-server | head -1
+      - name: Keep the log
+        if: always()
+        run: |
+          mkdir $RUNNER_TEMP/out && cd $RUNNER_TEMP/out && cp $RUNNER_TEMP/log.txt . && cp $RUNNER_TEMP/*.png . 2>/dev/null || true
+          git init -q -b mac-log && git add -A && git -c user.name=sealo -c user.email=sealo@users.noreply.github.com commit -qm "Log of $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" mac-log
