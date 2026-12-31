@@ -1,4 +1,4 @@
-//! The Windows calls Alo makes, declared by hand: no package to download or trust.
+//! The Windows calls Sealo makes, declared by hand: no package to download or trust.
 #![allow(non_snake_case, clippy::upper_case_acronyms, clippy::too_many_arguments)]
 use std::ffi::c_void;
 

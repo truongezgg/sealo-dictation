@@ -1,4 +1,4 @@
-//! Alo: hold a key, speak, and the words land at the cursor.
+//! Sealo: hold a key, speak, and the words land at the cursor.
 //! One thread runs every window; only the talk with the recognizer and the download happen on others.
 #![windows_subsystem = "windows"]
 
@@ -37,7 +37,7 @@ const FRAME: usize = 1;
 const TAIL: usize = 2;
 const CLIPBOARD: usize = 3;
 
-const HOST: &str = "AloHost";
+const HOST: &str = "SealoHost";
 const LONGEST: Duration = Duration::from_secs(300);
 /// People let go of the key on the last syllable; the microphone stays on this long (ms).
 const TAIL_MS: u32 = 180;
@@ -455,7 +455,7 @@ impl App {
             size: size_of::<NOTIFYICONDATAW>() as u32, hwnd: self.host, id: 1, flags: 7, message: TRAY, icon: self.icon, tip: [0; 128], state: 0, state_mask: 0,
             info: [0; 256], version: 0, title: [0; 64], info_flags: 0, guid: [0; 4], balloon: null_mut(),
         };
-        let tip = if self.paused { t("Alo (đang tắt)", "Alo (paused)").into() } else { format!("Alo · {}", self.config.key_name()) };
+        let tip = if self.paused { t("Sealo (đang tắt)", "Sealo (paused)").into() } else { format!("Sealo · {}", self.config.key_name()) };
         for (to, from) in data.tip.iter_mut().zip(wide(&tip)) {
             *to = from;
         }
@@ -887,7 +887,7 @@ fn open_settings() {
         AdjustWindowRectEx(&mut r, STYLE, 0, 0);
         let (w, h) = (r.right - r.left, r.bottom - r.top);
         let (x, y) = ((GetSystemMetrics(0) - w) / 2, ((GetSystemMetrics(1) - h) / 2 - 20).max(0));
-        let hwnd = CreateWindowExW(0, wide("AloSettings").as_ptr(), wide("Alo").as_ptr(), STYLE, x, y, w, h, null_mut(), null_mut(), null_mut(), null_mut());
+        let hwnd = CreateWindowExW(0, wide("SealoSettings").as_ptr(), wide("Sealo").as_ptr(), STYLE, x, y, w, h, null_mut(), null_mut(), null_mut(), null_mut());
         let fonts = Fonts::new(a.s);
         let edits = [0, 1, 2, 3].map(|i| {
             const EDIT: u32 = 0x4001_0080; // child, tab stop, scrolls sideways
@@ -1118,12 +1118,12 @@ unsafe extern "system" fn host_proc(hwnd: H, message: u32, wparam: usize, lparam
     0
 }
 
-/// Settings > Apps > Alo > Uninstall: undoes what Alo-Setup.exe did. The folder goes too, if it is the one the setup made.
+/// Settings > Apps > Sealo > Uninstall: undoes what Sealo-Setup.exe did. The folder goes too, if it is the one the setup made.
 fn uninstall(quiet: bool) {
     set_english(Config::load().english);
-    let ask = t("Gỡ Alo khỏi máy? Bộ nghe, từ điển và cài đặt cũng bị xóa.", "Remove Alo from this PC? Its speech model, dictionary and settings go too.");
+    let ask = t("Gỡ Sealo khỏi máy? Bộ nghe, từ điển và cài đặt cũng bị xóa.", "Remove Sealo from this PC? Its speech model, dictionary and settings go too.");
     const YES: i32 = 6;
-    if !quiet && unsafe { MessageBoxW(null_mut(), wide(ask).as_ptr(), wide("Alo").as_ptr(), 0x24) } != YES {
+    if !quiet && unsafe { MessageBoxW(null_mut(), wide(ask).as_ptr(), wide("Sealo").as_ptr(), 0x24) } != YES {
         return;
     }
     for _ in 0..40 {
@@ -1137,9 +1137,9 @@ fn uninstall(quiet: bool) {
     start_with_windows(false);
     unregister();
     let place = |name: &str| std::env::var_os(name).map(std::path::PathBuf::from).unwrap_or_default();
-    let _ = std::fs::remove_file(place("APPDATA").join("Microsoft\\Windows\\Start Menu\\Programs\\Alo.lnk"));
-    let ours = place("LOCALAPPDATA").join("Programs\\Alo");
-    if ours.is_absolute() && engine::beside("alo.exe") == ours.join("alo.exe") {
+    let _ = std::fs::remove_file(place("APPDATA").join("Microsoft\\Windows\\Start Menu\\Programs\\Sealo.lnk"));
+    let ours = place("LOCALAPPDATA").join("Programs\\Sealo");
+    if ours.is_absolute() && engine::beside("sealo.exe") == ours.join("sealo.exe") {
         // this very program is in there, so somebody else has to delete it a moment later
         use std::os::windows::process::CommandExt;
         const NO_WINDOW: u32 = 0x0800_0000;
@@ -1177,15 +1177,15 @@ fn main() {
             });
         };
         class(HOST, host_proc);
-        class("AloSettings", settings_proc);
-        class("AloBar", bar_proc);
-        class("AloLine", DefWindowProcW);
+        class("SealoSettings", settings_proc);
+        class("SealoBar", bar_proc);
+        class("SealoLine", DefWindowProcW);
         let window = |ex: u32, name: &str| CreateWindowExW(ex, wide(name).as_ptr(), wide(name).as_ptr(), 0x8000_0000, 0, 0, 0, 0, null_mut(), null_mut(), instance, null_mut());
         let host = window(0x80, HOST);
         // layered, on top, not in the taskbar, never focused; clicks go through the line of words
         const FLOATING: u32 = 0x0008_0000 | 8 | 0x80 | 0x0800_0000 | 0x20;
-        let bar = window(FLOATING & !0x20, "AloBar");
-        let line = window(FLOATING, "AloLine");
+        let bar = window(FLOATING & !0x20, "SealoBar");
+        let line = window(FLOATING, "SealoLine");
         let screen = GetDC(null_mut());
         let s = GetDeviceCaps(screen, 88) as f32 / 96.0;
         ReleaseDC(null_mut(), screen);

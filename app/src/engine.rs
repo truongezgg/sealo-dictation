@@ -161,14 +161,14 @@ pub fn warm() {
 /// Text of 16 kHz mono samples.
 pub fn transcribe(pcm: &[i16]) -> Result<String, String> {
     let bytes: Vec<u8> = pcm.iter().flat_map(|v| v.to_le_bytes()).collect();
-    let mut head = b"--alo\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.wav\"\r\n\r\nRIFF".to_vec();
+    let mut head = b"--sealo\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.wav\"\r\n\r\nRIFF".to_vec();
     head.extend((36 + bytes.len() as u32).to_le_bytes());
     head.extend(b"WAVEfmt \x10\0\0\0\x01\0\x01\0");
     head.extend(16000u32.to_le_bytes());
     head.extend(32000u32.to_le_bytes());
     head.extend(b"\x02\0\x10\0data");
     head.extend((bytes.len() as u32).to_le_bytes());
-    let reply = post("/v1/audio/transcriptions", "multipart/form-data; boundary=alo", &[&head, &bytes, b"\r\n--alo--\r\n"])?;
+    let reply = post("/v1/audio/transcriptions", "multipart/form-data; boundary=sealo", &[&head, &bytes, b"\r\n--sealo--\r\n"])?;
     let mut rest = reply.split_once("{\"text\":\"").ok_or(t("Bộ nghe trả lời lạ", "The speech model gave a strange answer"))?.1.chars();
     let mut text = String::new();
     while let Some(c) = rest.next() {
@@ -203,7 +203,7 @@ fn fetch(path: &str, size: usize, progress: impl Fn(usize)) -> Result<Vec<u8>, S
     const STATUS: u32 = 19 | 0x2000_0000;
     let offline = || t("Không tải được, kiểm tra mạng rồi thử lại", "Download failed, check the network and try again").to_string();
     unsafe {
-        let session = Web(WinHttpOpen(wide("Alo/0.1").as_ptr(), 4, null(), null(), 0));
+        let session = Web(WinHttpOpen(wide("Sealo/0.1").as_ptr(), 4, null(), null(), 0));
         let site = Web(WinHttpConnect(session.0, wide("huggingface.co").as_ptr(), 443, 0));
         let request = Web(WinHttpOpenRequest(site.0, wide("GET").as_ptr(), wide(path).as_ptr(), null(), null(), null_mut(), HTTPS));
         if request.0.is_null() || WinHttpSendRequest(request.0, null(), 0, null_mut(), 0, 0, 0) == 0 || WinHttpReceiveResponse(request.0, null_mut()) == 0 {

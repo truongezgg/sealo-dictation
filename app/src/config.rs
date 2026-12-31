@@ -1,4 +1,4 @@
-//! What the user chose: alo.ini and dictionary.txt next to the exe, and the "start with Windows" key.
+//! What the user chose: sealo.ini and dictionary.txt next to the exe, and the "start with Windows" key.
 use crate::engine::beside;
 use crate::ffi::*;
 use crate::words::t;
@@ -34,7 +34,7 @@ pub struct Config {
 impl Config {
     pub fn load() -> Config {
         let mut c = Config { vk: 0x78, mods: 0, toggle: false, top: false, place: None, live: false, mic: String::new(), theme: 2, english: unsafe { GetUserDefaultUILanguage() } & 0x3ff != VIETNAMESE_WINDOWS };
-        for (key, value) in std::fs::read_to_string(beside("alo.ini")).unwrap_or_default().lines().filter_map(|l| l.split_once('=')) {
+        for (key, value) in std::fs::read_to_string(beside("sealo.ini")).unwrap_or_default().lines().filter_map(|l| l.split_once('=')) {
             let number = value.trim().parse::<u32>();
             match (key.trim(), number) {
                 ("mic", _) => c.mic = value.trim().into(),
@@ -58,7 +58,7 @@ impl Config {
             self.vk, self.mods, self.toggle as u8, self.top as u8, self.live as u8, self.theme, self.english as u8, self.mic
         );
         let place = self.place.map_or(String::new(), |(x, y)| format!("place={x},{y}\n"));
-        let _ = std::fs::write(beside("alo.ini"), text + &place);
+        let _ = std::fs::write(beside("sealo.ini"), text + &place);
     }
 
     /// Ctrl, Alt and Shift only: Windows has no hot key for those, the app watches the keyboard instead.
@@ -152,18 +152,18 @@ pub fn save_dictionary(rows: &[(String, String)]) -> bool {
 const USER: H = 0x8000_0001u32 as i32 as isize as H; // HKEY_CURRENT_USER
 const RUN: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
-/// Takes Alo out of Windows' list of apps.
+/// Takes Sealo out of Windows' list of apps.
 pub fn unregister() {
-    unsafe { RegDeleteKeyW(USER, wide("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Alo").as_ptr()) };
+    unsafe { RegDeleteKeyW(USER, wide("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Sealo").as_ptr()) };
 }
 
 pub fn starts_with_windows() -> bool {
     const ANY: u32 = 0xffff;
-    unsafe { RegGetValueW(USER, wide(RUN).as_ptr(), wide("Alo").as_ptr(), ANY, null_mut(), null_mut(), null_mut()) == 0 }
+    unsafe { RegGetValueW(USER, wide(RUN).as_ptr(), wide("Sealo").as_ptr(), ANY, null_mut(), null_mut(), null_mut()) == 0 }
 }
 
 pub fn start_with_windows(on: bool) {
-    let (key, name) = (wide(RUN), wide("Alo"));
+    let (key, name) = (wide(RUN), wide("Sealo"));
     unsafe {
         if on {
             let path = wide(&format!("\"{}\"", std::env::current_exe().unwrap_or_default().display()));

@@ -1,16 +1,16 @@
-# Alo
+# Sealo
 
 **Vietnamese voice typing for Windows. Press a key, speak, and the words land at your cursor, in any app.**
 
-Alo runs entirely on your PC. There is no account and no cloud, it needs no GPU, and it is small enough to forget about: about 2 MB of programs and
+Sealo runs entirely on your PC. There is no account and no cloud, it needs no GPU, and it is small enough to forget about: about 2 MB of programs and
 roughly 20 MB of memory while it waits.
 
-![The six themes of Alo while somebody is speaking](docs/bars.webp)
+![The six themes of Sealo while somebody is speaking](docs/bars.webp)
 
 ## Highlights
 
 - **Works everywhere.** Browsers, chat apps, editors, Office: if you can type there, you can talk there.
-- **Private.** Speech is recognized on your own CPU. Alo stores neither your voice nor what you said.
+- **Private.** Speech is recognized on your own CPU. Sealo stores neither your voice nor what you said.
 - **Vietnamese first, English welcome.** Everyday English words mixed into a Vietnamese sentence usually come out right.
 - **A dictionary you control.** Teach it the names and terms it keeps mishearing. Search, edit in place, or paste two columns from Excel.
 - **Your key, your way.** Any key or combination, such as `F9` or `Ctrl + Alt`. Hold it to talk, or press once to start and once to stop.
@@ -20,15 +20,15 @@ roughly 20 MB of memory while it waits.
 
 ## Install
 
-1. Download [**Alo-Setup.exe**](https://github.com/truongezgg/alo-dictation/releases/latest/download/Alo-Setup.exe) and open it. Alo installs itself and starts; it
+1. Download [**Sealo-Setup.exe**](https://github.com/truongezgg/alo-dictation/releases/latest/download/Sealo-Setup.exe) and open it. Sealo installs itself and starts; it
    needs no administrator rights.
 2. On the first start, click **Download** to fetch the speech model (39 MB, once).
 3. Put the cursor in any text field, hold **F9**, speak, and let go.
 
-Alo lives next to the clock. Click its icon for the settings, right-click it to pause or quit. To update, open a newer `Alo-Setup.exe`; your settings stay.
+Sealo lives next to the clock. Click its icon for the settings, right-click it to pause or quit. To update, open a newer `Sealo-Setup.exe`; your settings stay.
 
 > The setup is not code-signed, so Windows SmartScreen may warn you: choose **More info**, then **Run anyway**. If you would rather not trust a download,
-> build Alo yourself as described below.
+> build Sealo yourself as described below.
 
 Requires 64-bit Windows 10 or 11 and a microphone.
 
@@ -44,13 +44,13 @@ Requires 64-bit Windows 10 or 11 and a microphone.
 | **Models** | Download or delete the speech model |
 | **General** | Interface language, start with Windows |
 
-Everything Alo keeps is in `%LOCALAPPDATA%\Programs\Alo`: `alo.ini` (settings), `dictionary.txt` and `models\`. Uninstall it from **Settings > Apps** like any
+Everything Sealo keeps is in `%LOCALAPPDATA%\Programs\Sealo`: `sealo.ini` (settings), `dictionary.txt` and `models\`. Uninstall it from **Settings > Apps** like any
 other program.
 
 ## How it works
 
 ```
-alo.exe  ── microphone, hot key, bar, settings ──►  tinyasr-server.exe  ── TinyASR on the CPU ──►  text
+sealo.exe  ── microphone, hot key, bar, settings ──►  tinyasr-server.exe  ── TinyASR on the CPU ──►  text
 ```
 
 - **`app/`** is a native Windows program in Rust with no third-party crates. It draws its own interface and calls Windows directly.
@@ -79,7 +79,7 @@ Requests from web pages are refused.
 
 ## Build from source
 
-You need [Rust](https://rustup.rs) 1.88 or newer. Alo is developed with the `x86_64-pc-windows-gnu` toolchain.
+You need [Rust](https://rustup.rs) 1.88 or newer. Sealo is developed with the `x86_64-pc-windows-gnu` toolchain.
 
 ```powershell
 git clone https://github.com/truongezgg/alo-dictation
@@ -91,15 +91,15 @@ The finished programs are in `dist\`.
 
 ## Known limits
 
-- Text cannot be inserted into windows that run as administrator, unless Alo does too.
-- Alo pastes through the clipboard and puts your copied text back afterwards. Formatting of the copied text is lost; pictures and files are left alone.
+- Text cannot be inserted into windows that run as administrator, unless Sealo does too.
+- Sealo pastes through the clipboard and puts your copied text back afterwards. Formatting of the copied text is lost; pictures and files are left alone.
 - The model understands Vietnamese. Whole sentences in English are hit and miss.
-- Alo stays quiet while a League of Legends match is in front.
+- Sealo stays quiet while a League of Legends match is in front.
 
 ## License
 
-Copyright 2026 truongezgg. Alo is **source-available, not open source**. Under the [PolyForm Strict License 1.0.0](LICENSE) you may read the code, and
-download and run Alo for noncommercial purposes. Commercial use, changes and redistribution are not permitted. For anything else, please open an issue and ask.
+Copyright 2026 truongezgg. Sealo is **source-available, not open source**. Under the [PolyForm Strict License 1.0.0](LICENSE) you may read the code, and
+download and run Sealo for noncommercial purposes. Commercial use, changes and redistribution are not permitted. For anything else, please open an issue and ask.
 
 TinyASR, included in `vendor/tinyasr`, belongs to its authors and stays under the [Apache License 2.0](vendor/tinyasr/LICENSE); see
-[THIRD-PARTY.md](THIRD-PARTY.md). Alo is an independent project and is not affiliated with Telegram.
+[THIRD-PARTY.md](THIRD-PARTY.md). Sealo is an independent project and is not affiliated with Telegram.

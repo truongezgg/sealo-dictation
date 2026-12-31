@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "alo-setup"
-version = "0.1.0"
+name = "sealo-setup"
+version = "0.2.0"

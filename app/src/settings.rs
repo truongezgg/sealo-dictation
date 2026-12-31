@@ -126,7 +126,7 @@ pub fn paint(c: &mut Canvas, v: &View) -> Vec<([f32; 4], Act)> {
     let mut k = Pen { c, p, s, normal: &f.normal, hits: Vec::new() };
 
     crate::icons::draw(k.c, v.config.theme, 18.0 * s, 18.0 * s, 40.0 * s);
-    k.write(&f.title, "Alo", 68.0, 22.0, p.text);
+    k.write(&f.title, "Sealo", 68.0, 22.0, p.text);
     for (i, (name, _, sign)) in PAGES.iter().enumerate() {
         let (y, on) = (78.0 + i as f32 * 40.0, i == v.page);
         if on {
@@ -295,8 +295,8 @@ pub fn paint(c: &mut Canvas, v: &View) -> Vec<([f32; 4], Act)> {
             k.pair(["Tiếng Việt", "English"], Some(english()), x, y, [Act::English(false), Act::English(true)]);
             let y = row(&mut k, 1, t("Mở cùng Windows", "Start with Windows"), t("Bật máy là nói được ngay.", "Ready as soon as the PC is on."));
             k.switch(v.autostart, y, Act::Autostart);
-            row(&mut k, 2, t("Tạm tắt hoặc thoát", "Pause or quit"), t("Bấm chuột phải vào biểu tượng Alo cạnh đồng hồ.", "Right-click the Alo icon next to the clock."));
-            row(&mut k, 3, t("Phiên bản", "Version"), &format!("Alo {} · {}", env!("CARGO_PKG_VERSION"), t("không lưu giọng nói, không lưu câu đã nói", "keeps neither your voice nor your words")));
+            row(&mut k, 2, t("Tạm tắt hoặc thoát", "Pause or quit"), t("Bấm chuột phải vào biểu tượng Sealo cạnh đồng hồ.", "Right-click the Sealo icon next to the clock."));
+            row(&mut k, 3, t("Phiên bản", "Version"), &format!("Sealo {} · {}", env!("CARGO_PKG_VERSION"), t("không lưu giọng nói, không lưu câu đã nói", "keeps neither your voice nor your words")));
         }
     }
     k.write(&f.small, v.note, LEFT, HEIGHT - 33.0, mix(p.text, p.body, 0.5));

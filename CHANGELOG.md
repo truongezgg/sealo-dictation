@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+Alo is now called **Sealo**. Nothing else changes: the same light, offline Vietnamese voice typing for Windows.
+
+**Install:** open `Sealo-Setup.exe`, then click **Download** in Sealo to fetch the speech model (39 MB, once). Hold **F9** in any text field and speak.
+
+**Coming from Alo 0.1.0?** Quit and uninstall Alo first, in Settings > Apps. To keep your dictionary, copy `dictionary.txt` out of `%LOCALAPPDATA%\Programs\Alo` before
+that, and put it into `%LOCALAPPDATA%\Programs\Sealo` afterwards.
+
+The setup is not code-signed, so Windows SmartScreen may show a warning. Free for noncommercial use under the PolyForm Strict License 1.0.0.
+
 ## 0.1.0
 
 First public release of Alo, Vietnamese voice typing for Windows.

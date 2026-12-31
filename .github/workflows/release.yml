@@ -1,4 +1,4 @@
-# A tag such as v0.1.0 builds Alo-Setup.exe from that source and publishes it under Releases.
+# A tag such as v0.1.0 builds Sealo-Setup.exe from that source and publishes it under Releases.
 name: Release
 
 on:
@@ -28,10 +28,10 @@ jobs:
         run: ./build.ps1
       - name: Check that the setup unpacks
         run: |
-          $setup = Start-Process dist/Alo-Setup.exe -ArgumentList '--to', "$env:RUNNER_TEMP\alo" -PassThru -Wait
+          $setup = Start-Process dist/Sealo-Setup.exe -ArgumentList '--to', "$env:RUNNER_TEMP\sealo" -PassThru -Wait
           if ($setup.ExitCode) { exit 1 }
-          foreach ($file in 'alo.exe', 'tinyasr-server.exe') {
-            if ((Get-FileHash "dist/$file").Hash -ne (Get-FileHash "$env:RUNNER_TEMP\alo\$file").Hash) { exit 1 }
+          foreach ($file in 'sealo.exe', 'tinyasr-server.exe') {
+            if ((Get-FileHash "dist/$file").Hash -ne (Get-FileHash "$env:RUNNER_TEMP\sealo\$file").Hash) { exit 1 }
           }
       - name: Publish
         env:
@@ -41,7 +41,7 @@ jobs:
           $all = Get-Content CHANGELOG.md -Raw
           $part = [regex]::Match($all, '(?ms)^## ' + [regex]::Escape($version) + '[ \t\r]*\n(.*?)(?=^## |\z)')
           if (-not $part.Success) { throw "CHANGELOG.md says nothing about $version" }
-          $hash = (Get-FileHash dist/Alo-Setup.exe -Algorithm SHA256).Hash.ToLower()
-          "$($part.Groups[1].Value.Trim())`n`nSHA-256 of ``Alo-Setup.exe``: ``$hash``" | Set-Content notes.md
-          gh release create $env:GITHUB_REF_NAME dist/Alo-Setup.exe --title "Alo $version" --notes-file notes.md
+          $hash = (Get-FileHash dist/Sealo-Setup.exe -Algorithm SHA256).Hash.ToLower()
+          "$($part.Groups[1].Value.Trim())`n`nSHA-256 of ``Sealo-Setup.exe``: ``$hash``" | Set-Content notes.md
+          gh release create $env:GITHUB_REF_NAME dist/Sealo-Setup.exe --title "Sealo $version" --notes-file notes.md
           if ($LASTEXITCODE) { exit 1 }

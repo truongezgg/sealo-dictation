@@ -1,5 +1,5 @@
-//! Alo-Setup.exe: one file that puts Alo into the user's own programs folder and opens it. No administrator, no questions.
-//! `Alo-Setup.exe --to FOLDER` only unpacks the files there: no shortcut, no entry in Windows' list of apps, nothing started.
+//! Sealo-Setup.exe: one file that puts Sealo into the user's own programs folder and opens it. No administrator, no questions.
+//! `Sealo-Setup.exe --to FOLDER` only unpacks the files there: no shortcut, no entry in Windows' list of apps, nothing started.
 #![windows_subsystem = "windows"]
 
 use std::ffi::c_void;
@@ -10,7 +10,7 @@ use std::time::Duration;
 type H = *mut c_void;
 
 const FILES: [(&str, &[u8]); 5] = [
-    ("alo.exe", include_bytes!("../../dist/alo.exe")),
+    ("sealo.exe", include_bytes!("../../dist/sealo.exe")),
     ("tinyasr-server.exe", include_bytes!("../../dist/tinyasr-server.exe")),
     ("LICENSE.txt", include_bytes!("../../dist/LICENSE.txt")),
     ("TINYASR-LICENSE.txt", include_bytes!("../../dist/TINYASR-LICENSE.txt")),
@@ -51,10 +51,10 @@ fn t(vietnamese: &'static str, english: &'static str) -> &'static str {
     if unsafe { GetUserDefaultUILanguage() } & 0x3ff == 0x2a { vietnamese } else { english }
 }
 
-/// Asks a running Alo to leave, and waits for it.
-fn close_alo() -> Result<(), String> {
+/// Asks a running Sealo to leave, and waits for it.
+fn close_sealo() -> Result<(), String> {
     const QUIT: u32 = 0x8007; // the same number in the app
-    let running = || unsafe { FindWindowW(wide("AloHost").as_ptr(), null()) };
+    let running = || unsafe { FindWindowW(wide("SealoHost").as_ptr(), null()) };
     for _ in 0..40 {
         let window = running();
         if window.is_null() {
@@ -63,8 +63,8 @@ fn close_alo() -> Result<(), String> {
         unsafe { PostMessageW(window, QUIT, 0, 0) };
         std::thread::sleep(Duration::from_millis(150));
     }
-    Err(t("Alo đang chạy. Bấm chuột phải vào biểu tượng Alo cạnh đồng hồ, chọn Thoát, rồi mở lại file này.",
-        "Alo is running. Right-click its icon next to the clock, choose Quit, then open this file again.").into())
+    Err(t("Sealo đang chạy. Bấm chuột phải vào biểu tượng Sealo cạnh đồng hồ, chọn Thoát, rồi mở lại file này.",
+        "Sealo is running. Right-click its icon next to the clock, choose Quit, then open this file again.").into())
 }
 
 fn unpack(folder: &Path) -> std::io::Result<()> {
@@ -111,13 +111,13 @@ fn shortcut(program: &Path, folder: &Path, file: &Path) -> bool {
     }
 }
 
-/// The entry in Settings > Apps, where Alo can be removed again.
+/// The entry in Settings > Apps, where Sealo can be removed again.
 fn register(folder: &Path) {
     const USER: H = 0x8000_0001u32 as i32 as isize as H;
-    let key = wide("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Alo");
-    let program = folder.join("alo.exe").display().to_string();
+    let key = wide("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Sealo");
+    let program = folder.join("sealo.exe").display().to_string();
     let texts = [
-        ("DisplayName", "Alo".to_string()), ("DisplayVersion", env!("CARGO_PKG_VERSION").into()), ("Publisher", "truongezgg".into()), ("DisplayIcon", program.clone()),
+        ("DisplayName", "Sealo".to_string()), ("DisplayVersion", env!("CARGO_PKG_VERSION").into()), ("Publisher", "truongezgg".into()), ("DisplayIcon", program.clone()),
         ("InstallLocation", folder.display().to_string()), ("UninstallString", format!("\"{program}\" --uninstall")),
         ("QuietUninstallString", format!("\"{program}\" --uninstall --quiet")), ("URLInfoAbout", "https://github.com/truongezgg/alo-dictation".into()),
     ];
@@ -132,7 +132,7 @@ fn register(folder: &Path) {
 }
 
 fn install() -> Result<(), String> {
-    let broken = |e: std::io::Error| format!("{}: {e}", t("Không cài được Alo", "Alo could not be installed"));
+    let broken = |e: std::io::Error| format!("{}: {e}", t("Không cài được Sealo", "Sealo could not be installed"));
     let args: Vec<String> = std::env::args().collect();
     if let [_, flag, folder] = &args[..]
         && flag == "--to"
@@ -140,11 +140,11 @@ fn install() -> Result<(), String> {
         return unpack(Path::new(folder)).map_err(broken);
     }
     let place = |name: &str| std::env::var_os(name).map(PathBuf::from).ok_or(format!("%{name}% ?"));
-    let folder = place("LOCALAPPDATA")?.join("Programs\\Alo");
-    close_alo()?;
+    let folder = place("LOCALAPPDATA")?.join("Programs\\Sealo");
+    close_sealo()?;
     unpack(&folder).map_err(broken)?;
-    let program = folder.join("alo.exe");
-    shortcut(&program, &folder, &place("APPDATA")?.join("Microsoft\\Windows\\Start Menu\\Programs\\Alo.lnk"));
+    let program = folder.join("sealo.exe");
+    shortcut(&program, &folder, &place("APPDATA")?.join("Microsoft\\Windows\\Start Menu\\Programs\\Sealo.lnk"));
     register(&folder);
     std::process::Command::new(&program).current_dir(&folder).spawn().map_err(broken)?;
     Ok(())
@@ -152,7 +152,7 @@ fn install() -> Result<(), String> {
 
 fn main() {
     if let Err(why) = install() {
-        unsafe { MessageBoxW(null_mut(), wide(&why).as_ptr(), wide("Alo").as_ptr(), 0x10) };
+        unsafe { MessageBoxW(null_mut(), wide(&why).as_ptr(), wide("Sealo").as_ptr(), 0x10) };
         std::process::exit(1);
     }
 }

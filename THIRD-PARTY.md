@@ -1,6 +1,6 @@
 # Third-party software
 
-The license of Alo does not cover the parts below. They keep their own.
+The license of Sealo does not cover the parts below. They keep their own.
 
 | Part | Where | License |
 |---|---|---|

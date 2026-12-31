@@ -1,4 +1,4 @@
-//! What Alo looks like: six themes, each with its own bar, all drawn from the loudness of the voice.
+//! What Sealo looks like: six themes, each with its own bar, all drawn from the loudness of the voice.
 use crate::canvas::*;
 use std::f32::consts::PI;
 
