@@ -1,6 +1,7 @@
 /target/
 /app/target/
 /server/target/
+/setup/target/
 /dist/
 /.idea/
 /.vscode/

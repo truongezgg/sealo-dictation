@@ -31,6 +31,7 @@ const HEARD: u32 = 0x8003;
 const PROGRESS: u32 = 0x8004;
 const FETCHED: u32 = 0x8005;
 const WORDS: u32 = 0x8006;
+const QUIT: u32 = 0x8007; // from the setup, which is about to replace the program
 // timers
 const FRAME: usize = 1;
 const TAIL: usize = 2;
@@ -470,6 +471,14 @@ impl App {
             self.tray(1);
             DestroyIcon(old);
         }
+    }
+
+    fn quit(&mut self) {
+        self.restore_clipboard();
+        self.recorder = None;
+        self.tray(2);
+        engine::stop();
+        unsafe { PostQuitMessage(0) };
     }
 
     // --- the settings ---
@@ -1084,6 +1093,7 @@ unsafe extern "system" fn host_proc(hwnd: H, message: u32, wparam: usize, lparam
             a.place_edits();
         }
         OPEN => open_settings(),
+        QUIT => a.quit(),
         TRAY if lparam as u32 == 0x202 => open_settings(),
         TRAY if lparam as u32 == 0x205 => {
             let items = [if a.paused { t("Bật lại", "Resume") } else { t("Tạm tắt", "Pause") }, t("Hiện bản nháp", "Show draft"), t("Cài đặt và từ điển…", "Settings and dictionary…"), "-", t("Thoát", "Quit")].map(String::from);
@@ -1097,10 +1107,7 @@ unsafe extern "system" fn host_proc(hwnd: H, message: u32, wparam: usize, lparam
                 Some(1) => a.act(Act::Live),
                 Some(2) => open_settings(),
                 Some(4) => {
-                    a.restore_clipboard();
-                    a.recorder = None;
-                    a.tray(2);
-                    unsafe { PostQuitMessage(0) };
+                    a.quit();
                 }
                 _ => {}
             }
@@ -1111,8 +1118,44 @@ unsafe extern "system" fn host_proc(hwnd: H, message: u32, wparam: usize, lparam
     0
 }
 
+/// Settings > Apps > Alo > Uninstall: undoes what Alo-Setup.exe did. The folder goes too, if it is the one the setup made.
+fn uninstall(quiet: bool) {
+    set_english(Config::load().english);
+    let ask = t("Gỡ Alo khỏi máy? Bộ nghe, từ điển và cài đặt cũng bị xóa.", "Remove Alo from this PC? Its speech model, dictionary and settings go too.");
+    const YES: i32 = 6;
+    if !quiet && unsafe { MessageBoxW(null_mut(), wide(ask).as_ptr(), wide("Alo").as_ptr(), 0x24) } != YES {
+        return;
+    }
+    for _ in 0..40 {
+        let running = unsafe { FindWindowW(wide(HOST).as_ptr(), null()) };
+        if running.is_null() {
+            break;
+        }
+        unsafe { PostMessageW(running, QUIT, 0, 0) };
+        std::thread::sleep(Duration::from_millis(150));
+    }
+    start_with_windows(false);
+    unregister();
+    let place = |name: &str| std::env::var_os(name).map(std::path::PathBuf::from).unwrap_or_default();
+    let _ = std::fs::remove_file(place("APPDATA").join("Microsoft\\Windows\\Start Menu\\Programs\\Alo.lnk"));
+    let ours = place("LOCALAPPDATA").join("Programs\\Alo");
+    if ours.is_absolute() && engine::beside("alo.exe") == ours.join("alo.exe") {
+        // this very program is in there, so somebody else has to delete it a moment later
+        use std::os::windows::process::CommandExt;
+        const NO_WINDOW: u32 = 0x0800_0000;
+        let _ = std::process::Command::new("cmd")
+            .raw_arg(format!("/c ping -n 3 127.0.0.1 >nul & rmdir /s /q \"{}\"", ours.display()))
+            .current_dir(std::env::temp_dir())
+            .creation_flags(NO_WINDOW)
+            .spawn();
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.get(1).is_some_and(|a| a == "--uninstall") {
+        return uninstall(args.get(2).is_some_and(|a| a == "--quiet"));
+    }
     if let [_, flag, path] = &args[..]
         && let Some(draw) = [("--shot", shot as fn(&str)), ("--demo", demo)].iter().find(|d| d.0 == flag)
     {

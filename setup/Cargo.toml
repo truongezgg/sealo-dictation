@@ -1,0 +1,23 @@
+[package]
+name = "alo-setup"
+version = "0.1.0"
+edition = "2024"
+license-file = "../LICENSE"
+repository = "https://github.com/truongezgg/alo-dictation"
+publish = false
+description = "One file that installs Alo. Build it with build.ps1, which puts the programs into dist first."
+
+[workspace]
+
+[[bin]]
+name = "Alo-Setup"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

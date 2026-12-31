@@ -5,12 +5,23 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpStream};
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
-use std::process::Command;
+use std::process::{Child, Command};
 use std::ptr::{null, null_mut};
+use std::sync::Mutex;
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
 const PORT: u16 = 7946;
+/// The server, when it was this app that started it.
+static STARTED: Mutex<Option<Child>> = Mutex::new(None);
+
+/// Ends the server this app started; one that somebody else started stays.
+pub fn stop() {
+    if let Some(mut server) = STARTED.lock().unwrap().take() {
+        let _ = server.kill();
+        let _ = server.wait();
+    }
+}
 
 /// A recognizer the app can fetch. Another one is another entry here.
 pub struct Model {
@@ -86,13 +97,14 @@ fn server() -> Result<TcpStream, String> {
         return Ok(stream);
     }
     const NO_WINDOW: u32 = 0x0800_0000;
-    Command::new(beside("tinyasr-server.exe"))
+    let child = Command::new(beside("tinyasr-server.exe"))
         .arg(PORT.to_string())
         .args([VIETNAMESE.path(0), VIETNAMESE.path(1)])
         .args([VIETNAMESE.lang, "10", "1.5"])
         .creation_flags(NO_WINDOW)
         .spawn()
         .map_err(|_| t("Thiếu tinyasr-server.exe", "tinyasr-server.exe is missing"))?;
+    *STARTED.lock().unwrap() = Some(child);
     for _ in 0..20 {
         std::thread::sleep(Duration::from_millis(150));
         if let Some(stream) = connect() {

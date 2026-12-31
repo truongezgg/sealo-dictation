@@ -225,6 +225,7 @@ unsafe extern "system" {
 #[link(name = "user32")]
 unsafe extern "system" {
     pub fn SetProcessDPIAware() -> i32;
+    pub fn MessageBoxW(hwnd: H, text: *const u16, title: *const u16, kind: u32) -> i32;
     pub fn RegisterClassW(class: *const WNDCLASSW) -> u16;
     pub fn CreateWindowExW(ex: u32, class: *const u16, title: *const u16, style: u32, x: i32, y: i32, w: i32, h: i32, parent: H, menu: H, instance: H, param: H) -> H;
     pub fn DefWindowProcW(hwnd: H, message: u32, wparam: usize, lparam: isize) -> isize;
@@ -307,6 +308,7 @@ unsafe extern "system" {
 unsafe extern "system" {
     pub fn RegGetValueW(root: H, key: *const u16, name: *const u16, flags: u32, kind: H, data: H, size: H) -> i32;
     pub fn RegSetKeyValueW(root: H, key: *const u16, name: *const u16, kind: u32, data: *const u16, bytes: u32) -> i32;
+    pub fn RegDeleteKeyW(root: H, key: *const u16) -> i32;
     pub fn RegDeleteKeyValueW(root: H, key: *const u16, name: *const u16) -> i32;
 }
 

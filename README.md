@@ -20,14 +20,15 @@ roughly 20 MB of memory while it waits.
 
 ## Install
 
-1. Download the latest `alo-dictation-windows-x64.zip` from [Releases](https://github.com/truongezgg/alo-dictation/releases) and unzip it into a folder of its own.
-2. Run `alo.exe`. On the first start, open **Models** and click **Download** (39 MB, once).
+1. Download [**Alo-Setup.exe**](https://github.com/truongezgg/alo-dictation/releases/latest/download/Alo-Setup.exe) and open it. Alo installs itself and starts; it
+   needs no administrator rights.
+2. On the first start, click **Download** to fetch the speech model (39 MB, once).
 3. Put the cursor in any text field, hold **F9**, speak, and let go.
 
-Alo lives next to the clock. Click its icon for the settings, right-click it to pause or quit.
+Alo lives next to the clock. Click its icon for the settings, right-click it to pause or quit. To update, open a newer `Alo-Setup.exe`; your settings stay.
 
-> The programs are not code-signed, so Windows SmartScreen may warn you the first time. If you would rather not trust a download, build Alo yourself
-> as described below.
+> The setup is not code-signed, so Windows SmartScreen may warn you: choose **More info**, then **Run anyway**. If you would rather not trust a download,
+> build Alo yourself as described below.
 
 Requires 64-bit Windows 10 or 11 and a microphone.
 
@@ -43,8 +44,8 @@ Requires 64-bit Windows 10 or 11 and a microphone.
 | **Models** | Download or delete the speech model |
 | **General** | Interface language, start with Windows |
 
-Everything Alo keeps sits beside `alo.exe`: `alo.ini` (settings), `dictionary.txt` and `models\`. To uninstall, turn off **Start with Windows**, quit Alo
-and delete the folder.
+Everything Alo keeps is in `%LOCALAPPDATA%\Programs\Alo`: `alo.ini` (settings), `dictionary.txt` and `models\`. Uninstall it from **Settings > Apps** like any
+other program.
 
 ## How it works
 

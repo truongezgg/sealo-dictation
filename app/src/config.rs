@@ -152,6 +152,11 @@ pub fn save_dictionary(rows: &[(String, String)]) -> bool {
 const USER: H = 0x8000_0001u32 as i32 as isize as H; // HKEY_CURRENT_USER
 const RUN: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
+/// Takes Alo out of Windows' list of apps.
+pub fn unregister() {
+    unsafe { RegDeleteKeyW(USER, wide("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Alo").as_ptr()) };
+}
+
 pub fn starts_with_windows() -> bool {
     const ANY: u32 = 0xffff;
     unsafe { RegGetValueW(USER, wide(RUN).as_ptr(), wide("Alo").as_ptr(), ANY, null_mut(), null_mut(), null_mut()) == 0 }
